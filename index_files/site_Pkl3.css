@@ -1,0 +1,68 @@
+@font-face {
+  font-family: lucida console;
+  font-style: normal;
+  #font-weight: 400;
+  src: local("Lucida Console"), local("LucidaConsole-Regular"), url(lucida-console_e4dbf36e72813249c56c7fc8ca220bbd.woff) format("woff"), url(lucida-console_e4dbf36e72813249c56c7fc8ca220bbd.ttf) format("truetype"); }
+.blink-text {
+  animation: blink 1s infinite alternate; }
+
+@keyframes blink {
+  from {
+    opacity: 1; }
+  to {
+    opacity: 0.25; } }
+@media (max-width: 920px) {
+  a {
+    line-height: 2em; } }
+* {
+  color: #ffffff;
+  font-family: lucida console;
+  text-align: left;
+  margin: 0 0 5px 0;
+  padding: 0;
+  text-decoration: none;
+  line-height: 1; }
+
+input, select, button, textarea, p {
+  margin-left: 5px; }
+
+html {
+  background-color: #000000; }
+
+input, select, button, textarea, footer {
+  text-align: center; }
+
+input, select, button, textarea, sup, sub {
+  color: #000000; }
+
+input, select, button, textarea {
+  width: 200px; }
+
+fieldset {
+  padding-left: 5px; }
+
+p {
+  text-align: justify; }
+
+html, body {
+  min-height: 100%; }
+
+body {
+  background-color: rgba(13, 13, 13, 0.8);
+  margin: 5px auto;
+  padding: 5px;
+  max-width: 1300px; }
+
+sub, sup {
+  line-height: 0; }
+
+a {
+  color: #55ff00; }
+
+a:visited {
+  color: #339900; }
+
+a:hover {
+  color: #99ff66; }
+
+/*# sourceMappingURL=site.css.map */

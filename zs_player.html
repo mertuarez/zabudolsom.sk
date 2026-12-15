@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZabudolSom - Prehrávač</title>
+    <style>
+        :root {
+            --bg-color: #0f172a; --card-bg: #1e293b;
+            --accent: #38bdf8; --text: #f8fafc;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color); color: var(--text);
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0;
+        }
+
+        .player-card {
+            background: var(--card-bg); padding: 2rem; border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4); width: 380px; text-align: center;
+            position: relative;
+        }
+
+        #toast {
+            position: absolute; top: -50px; left: 50%; transform: translateX(-50%);
+            background: var(--accent); color: var(--bg-color); padding: 8px 16px;
+            border-radius: 20px; font-size: 0.8rem; font-weight: bold;
+            opacity: 0; transition: all 0.3s ease; pointer-events: none; width: max-content; z-index: 10;
+        }
+        #toast.show { top: 15px; opacity: 1; }
+
+        .status-badge {
+            display: inline-block; padding: 4px 12px; border-radius: 20px;
+            background: #334155; font-size: 0.7rem; margin-bottom: 1rem; color: var(--accent);
+            text-transform: uppercase; font-weight: bold;
+        }
+
+        .settings-container {
+            background: #0f172a80; border-radius: 16px; padding: 16px; margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .settings-row {
+            display: flex; justify-content: space-between;
+            align-items: center; font-size: 0.85rem; color: #94a3b8; margin: 10px 0;
+        }
+
+        input[type="date"], select {
+            background: #334155; color: white; border: 1px solid #475569;
+            padding: 5px; border-radius: 6px; cursor: pointer; outline: none;
+        }
+
+        .url-preview {
+            font-size: 0.65rem; color: #64748b; word-break: break-all;
+            margin-top: 5px; padding: 5px; background: #00000030; border-radius: 4px;
+        }
+
+        .switch { position: relative; display: inline-block; width: 36px; height: 18px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #334155; transition: .3s; border-radius: 20px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--accent); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        .controls { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        button {
+            background: #334155; border: none; color: white; padding: 12px;
+            border-radius: 50%; cursor: pointer; transition: 0.2s;
+        }
+        button:hover { background: #475569; scale: 1.1; }
+        #playBtn { background: var(--accent); width: 64px; height: 64px; }
+
+        .progress-area { margin-top: 20px; cursor: pointer; }
+        .progress-container { height: 6px; background: #334155; border-radius: 3px; overflow: hidden; }
+        #progressBar { height: 100%; background: var(--accent); width: 0%; border-radius: 3px; }
+
+        .time-info { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.75rem; color: #64748b; }
+        .engine-active { color: var(--accent); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="player-card">
+    <div id="toast">Interval Updated!</div>
+    <div id="status" class="status-badge">Ready</div>
+
+    <div class="settings-container">
+        <div class="settings-row">
+            <span>Broadcast Date:</span>
+            <!-- Date input will be set to today via JS -->
+            <input type="date" id="datePicker" value="2026-12-15">
+        </div>
+        <div class="url-preview" id="urlPreview">https://archiv.infovojna.com/mp3/AR15122026H.mp3</div>
+
+        <div class="settings-row" style="margin-top:15px;">
+            <span>Refresh Interval:</span>
+            <select id="intervalSelect">
+                <option value="5000">5s</option>
+                <option value="300000" selected="selected">5m</option>
+                <option value="900000">15m</option>
+                <option value="1800000">30m</option>
+            </select>
+        </div>
+        <div class="settings-row">
+            <span>Keep Screen On:</span>
+            <label class="switch">
+                <input type="checkbox" id="wakeLockSwitch" checked="checked">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="rewindBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"></path></svg></button>
+        <button id="playBtn">
+            <svg id="playIcon" width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"></path></svg>
+        </button>
+        <button id="forwardBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"></path></svg></button>
+    </div>
+
+    <div class="progress-area" id="progressArea">
+        <div class="progress-container"><div id="progressBar"></div></div>
+        <div class="time-info">
+            <span id="currentTime">0:00</span>
+            <span id="duration">0:00</span>
+        </div>
+    </div>
+
+    <div class="time-info" style="border-top: 1px solid #334155; padding-top: 10px; margin-top: 15px;">
+        <span id="eng1">ENG A</span>
+        <span id="eng2">ENG B</span>
+    </div>
+</div>
+
+<script>
+    let activePlayer = 1, isPlaying = false, crossfadeTimer = null, wakeLock = null;
+    const p1 = new Audio(); p1.crossOrigin = "anonymous";
+    const p2 = new Audio(); p2.crossOrigin = "anonymous";
+
+    const elements = {
+        date: document.getElementById('datePicker'),
+        urlPreview: document.getElementById('urlPreview'),
+        playIcon: document.getElementById('playIcon'),
+        status: document.getElementById('status'),
+        wakeSwitch: document.getElementById('wakeLockSwitch'),
+        interval: document.getElementById('intervalSelect'),
+        toast: document.getElementById('toast')
+    };
+
+    const playPath = "M8 5v14l11-7z", pausePath = "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
+
+    // Set default date to today
+    const today = new Date();
+    elements.date.value = today.toISOString().split('T')[0];
+
+    function showToast(msg) {
+        elements.toast.innerText = msg;
+        elements.toast.classList.add('show');
+        setTimeout(() => elements.toast.classList.remove('show'), 2000);
+    }
+
+    function getFormattedURL() {
+        // We use the date from the picker which might be adjusted by user
+        const d = new Date(elements.date.value);
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const year = d.getFullYear();
+        return `https://archiv.infovojna.com/mp3/AR${day}${month}${year}.mp3`;
+    }
+
+    const getPlayers = () => activePlayer === 1 ? { act: p1, inact: p2 } : { act: p2, inact: p1 };
+
+    async function manageWakeLock() {
+        if (elements.wakeSwitch.checked && isPlaying && 'wakeLock' in navigator) {
+            try { if (!wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (err) {}
+        } else if (wakeLock) {
+            await wakeLock.release(); wakeLock = null;
+        }
+    }
+
+    async function performCrossfade() {
+        if (!isPlaying) return;
+        const { act: outgoing, inact: incoming } = getPlayers();
+        elements.status.innerText = "Syncing...";
+
+        incoming.src = getFormattedURL() + "?t=" + Date.now();
+        incoming.volume = 0;
+
+        incoming.onloadedmetadata = async () => {
+            incoming.currentTime = outgoing.currentTime;
+            try {
+                await incoming.play();
+                let step = 0, steps = 40;
+                const fader = setInterval(() => {
+                    step++;
+                    incoming.volume = Math.min(1, step/steps);
+                    outgoing.volume = Math.max(0, 1-(step/steps));
+                    if (step >= steps) {
+                        clearInterval(fader);
+                        outgoing.pause();
+                        elements.status.innerText = "Live";
+                    }
+                }, 50);
+                activePlayer = activePlayer === 1 ? 2 : 1;
+                updateEngineUI();
+            } catch (e) { console.error(e); }
+        };
+    }
+
+    function togglePlay() {
+        const { act } = getPlayers();
+        if (!isPlaying) {
+            if (!act.src || act.src === "") act.src = getFormattedURL();
+            act.play();
+            isPlaying = true;
+            elements.playIcon.querySelector('path').setAttribute('d', pausePath);
+            elements.status.innerText = "Live";
+            startInterval();
+            manageWakeLock();
+        } else {
+            act.pause();
+            isPlaying = false;
+            elements.playIcon.querySelector('path').setAttribute('d', playPath);
+            elements.status.innerText = "Paused";
+            if (crossfadeTimer) clearInterval(crossfadeTimer);
+            manageWakeLock();
+        }
+        updateEngineUI();
+    }
+
+    function startInterval() {
+        if (crossfadeTimer) clearInterval(crossfadeTimer);
+        crossfadeTimer = setInterval(performCrossfade, parseInt(elements.interval.value));
+    }
+
+    elements.date.onchange = () => {
+        elements.urlPreview.innerText = getFormattedURL();
+        if(isPlaying) {
+            const { act } = getPlayers();
+            const time = act.currentTime;
+            act.src = getFormattedURL();
+            act.currentTime = time;
+            act.play();
+        }
+    };
+
+    elements.interval.onchange = () => {
+        const label = elements.interval.options[elements.interval.selectedIndex].text;
+        showToast(`Interval: ${label}`);
+        if (isPlaying) startInterval();
+    };
+
+    document.getElementById('playBtn').onclick = togglePlay;
+    elements.wakeSwitch.onchange = manageWakeLock;
+    document.getElementById('rewindBtn').onclick = () => getPlayers().act.currentTime -= 10;
+    document.getElementById('forwardBtn').onclick = () => getPlayers().act.currentTime += 10;
+
+    setInterval(() => {
+        const { act } = getPlayers();
+        if (!isNaN(act.duration)) {
+            document.getElementById('progressBar').style.width = (act.currentTime / act.duration) * 100 + "%";
+            document.getElementById('currentTime').innerText = formatTime(act.currentTime);
+            document.getElementById('duration').innerText = formatTime(act.duration);
+        }
+    }, 400);
+
+    const formatTime = (s) => Math.floor(s/60) + ":" + Math.floor(s%60).toString().padStart(2,'0');
+    const updateEngineUI = () => {
+        document.getElementById('eng1').className = activePlayer === 1 ? 'engine-active' : '';
+        document.getElementById('eng2').className = activePlayer === 2 ? 'engine-active' : '';
+    };
+
+    document.getElementById('progressArea').onclick = (e) => {
+        const { act } = getPlayers();
+        const rect = document.getElementById('progressArea').getBoundingClientRect();
+	act.currentTime = ((e.clientX - rect.left) / rect.width) * act.duration;
+	performCrossfade();	
+    };
+
+    // Init Preview
+    elements.urlPreview.innerText = getFormattedURL();
+</script>
+
+
+</body></html>
